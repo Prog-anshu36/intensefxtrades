@@ -226,7 +226,7 @@ const TradeAnalyticsEngine = {
 
   estimateRisk(t) {
     if (t.risk != null && Number.isFinite(Number(t.risk))) return Number(t.risk);
-    const contracts = {XAUUSD:100, GOLD:100, EURUSD:100000, GBPUSD:100000, USDJPY:100000, BTCUSD:1, ETHUSD:1};
+    const contracts = {XAUUSD:100, GOLD:100, US100:1, EURUSD:100000, GBPUSD:100000, USDJPY:100000, BTCUSD:1, ETHUSD:1};
     if (t.sl && t.entry && contracts[t.symbol]) return Math.abs(Number(t.entry) - Number(t.sl)) * Number(t.lots || 0) * contracts[t.symbol];
     return null;
   },

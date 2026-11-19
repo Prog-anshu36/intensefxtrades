@@ -13,7 +13,7 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from backend.xauusd_data_provider import LocalXAUUSDDataProvider
+from backend.xauusd_data_provider import LocalUS100DataProvider, LocalXAUUSDDataProvider
 
 
 def export_history(provider,output,chunk_size=5000):
@@ -50,7 +50,7 @@ def export_history(provider,output,chunk_size=5000):
     return manifest
 
 
-def build(output=ROOT/'_site',provider=None,assets_only=False):
+def build(output=ROOT/'_site',provider=None,assets_only=False,us100_provider=None):
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
     app=output/'app';app.mkdir(parents=True,exist_ok=True)
     shutil.copytree(ROOT/'frontend/static',app/'static',dirs_exist_ok=True)
@@ -88,7 +88,10 @@ def build(output=ROOT/'_site',provider=None,assets_only=False):
     for name in ('app.py','trade_importer.py','xauusd_data_provider.py'):
         shutil.copy2(ROOT/'backend'/name,python/name)
     shutil.copy2(ROOT/'frontend/pages-runtime.py',app/'python/pages_runtime.py')
-    if not assets_only: export_history(provider or LocalXAUUSDDataProvider(),app/'history')
+    if not assets_only:
+        export_history(provider or LocalXAUUSDDataProvider(), app/'history')
+        if us100_provider is not None or provider is None:
+            export_history(us100_provider or LocalUS100DataProvider(), app/'history'/'us100')
 
 
 if __name__=='__main__':

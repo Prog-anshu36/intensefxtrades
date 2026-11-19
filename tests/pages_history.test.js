@@ -19,5 +19,11 @@ const provider=new scope.PagesHistory('https://example.test/intensefxtrades/app/
  assert.ok(provider.cache.size<=8,'chunk cache stays bounded');
  assert.ok(reads<45,'chart windows do not fetch the multi-year dataset');
  const count=reads;await assert.rejects(()=>provider.history(new URLSearchParams({symbol:'XAUUSD',timeframe:'10s'})));assert.equal(reads,count,'no synthetic fallback or vendor call');
+ const us100=new scope.PagesHistory('https://example.test/intensefxtrades/app/','US100','history/us100/',fetcher);
+ const us100Result=await us100.history(new URLSearchParams({symbol:'US100',timeframe:'1m',limit:100}));
+ const us100Code="import json; from backend.xauusd_data_provider import LocalUS100DataProvider; print(json.dumps(LocalUS100DataProvider().history('1m',limit=100)))";
+ const us100Expected=JSON.parse(execFileSync('python',['-c',us100Code],{encoding:'utf8'}));
+ assert.equal(JSON.stringify(us100Result.candles),JSON.stringify(us100Expected.candles),'US100 static history matches the supplied CSV data');
+ assert.equal(us100Result.total_candles,us100Expected.total_candles);
  console.log('pages_history.test.js passed: all exported timeframes match real CSV API, filters, anchors, order, uniqueness and bounded reads');
 })().catch(error=>{console.error(error);process.exitCode=1;});

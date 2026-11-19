@@ -53,7 +53,7 @@ page.rerender = () => {};
   page.idx = 0;
   await page.confirmOrderDraft();
   assert.equal(order, previousOrder, 'moving replay invalidates the preview');
-  assert.ok(page.orderDraft.error);
+  assert.equal(page.orderDraft, null, 'stale replay previews are discarded so Buy/Sell cannot remain stuck');
   page.idx = 1;
   page.candles[1] = { time: 120000, date: new Date(120000), close: 2002 };
   page.syncOrderPrices();

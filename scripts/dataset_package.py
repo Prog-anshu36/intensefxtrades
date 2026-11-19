@@ -90,9 +90,13 @@ def restore(package=PACK, destination=ROOT / 'XAUUSD_Data'):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['pack', 'restore'])
+    parser.add_argument('--source', default=str(ROOT / 'XAUUSD_Data'), help='CSV folder to package')
+    parser.add_argument('--target', default=str(PACK), help='Package folder to create or restore from')
+    parser.add_argument('--destination', help='Destination CSV folder when restoring')
     args = parser.parse_args()
     if args.action == 'pack':
-        report = pack()
+        report = pack(args.source, args.target)
         print(f"Packaged {len(report['files'])} real CSV files; manifest contains original hashes.")
     else:
-        print(f'Restored {restore()} CSV files; all hashes verified.')
+        destination = args.destination or str(ROOT / 'XAUUSD_Data')
+        print(f'Restored {restore(args.target, destination)} CSV files; all hashes verified.')

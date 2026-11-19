@@ -70,7 +70,7 @@ const WorkspaceEngine = (() => {
       activeTabId: `${id}-main`,
       chart: { symbol: null, timeframe: null, visibleCount: null, viewEnd: null, yZoom: null, replayTimestamp: null },
       sync: { symbol: true, time: true, crosshair: false, replay: true, drawings: true, timeframe: false },
-      watchlists: [{ id: "default", name: "Default", symbols: ["GOLD", "SILVER", "XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD", "ETHUSD"] }],
+      watchlists: [{ id: "default", name: "Default", symbols: ["GOLD", "SILVER", "XAUUSD", "US100", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD", "ETHUSD"] }],
       settings: {},
       updatedAt: Date.now(),
     };

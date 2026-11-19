@@ -21,13 +21,14 @@ from flask import Flask, jsonify, request, send_from_directory, session, Respons
 from flask_cors import CORS
 from werkzeug.security import check_password_hash, generate_password_hash
 try:
-    from .xauusd_data_provider import LocalXAUUSDDataProvider
+    from .xauusd_data_provider import LocalUS100DataProvider, LocalXAUUSDDataProvider
     from .trade_importer import parse_trades, inspect_columns
 except ImportError:
-    from xauusd_data_provider import LocalXAUUSDDataProvider
+    from xauusd_data_provider import LocalUS100DataProvider, LocalXAUUSDDataProvider
     from trade_importer import parse_trades, inspect_columns
 
 local_xauusd = LocalXAUUSDDataProvider()
+local_us100 = LocalUS100DataProvider()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIR = os.path.join(BASE_DIR, "..", "frontend")
@@ -64,6 +65,7 @@ def health_check():
 CONTRACT_SIZE = {
     "EURUSD": 100000, "GBPUSD": 100000, "USDJPY": 100000,
     "XAUUSD": 100,    # 1 lot = 100 troy oz
+    "US100": 1,       # CFD-style NASDAQ-100 contract
     "BTCUSD": 1,      # 1 lot = 1 BTC
 }
 
@@ -76,6 +78,7 @@ YAHOO_SYMBOLS = {
     "ETHUSD": "ETH-USD",
     "SILVER": "SI=F",
     "GOLD": "GC=F",
+    "US100": "^NDX",
 }
 
 YAHOO_INTERVALS = {
@@ -666,29 +669,33 @@ def update_settings():
 @app.route("/api/market/dataset-info", methods=["GET"])
 def market_dataset_info():
     symbol = (request.args.get("symbol") or "XAUUSD").upper()
-    if symbol not in ("XAUUSD", "GOLD"):
+    provider = local_xauusd if symbol in ("XAUUSD", "GOLD") else local_us100 if symbol == "US100" else None
+    if provider is None:
         return jsonify({"symbol": symbol, "available": False, "source": "unavailable"}), 404
     try:
-        return jsonify(local_xauusd.info())
+        result = provider.info()
+        result["symbol"] = symbol
+        return jsonify(result)
     except (ValueError, OSError, sqlite3.Error) as exc:
         return jsonify({"symbol": symbol, "available": False, "source": "local-csv",
-                        "error": "XAUUSD historical dataset could not be loaded.", "detail": str(exc)}), 503
+                        "error": f"{symbol} historical dataset could not be loaded.", "detail": str(exc)}), 503
 
 @app.route("/api/market/history", methods=["GET"])
 def market_history():
     symbol = (request.args.get("symbol") or "EURUSD").upper()
     timeframe = request.args.get("timeframe") or "1d"
-    if symbol in ("XAUUSD", "GOLD"):
+    provider = local_xauusd if symbol in ("XAUUSD", "GOLD") else local_us100 if symbol == "US100" else None
+    if provider:
         try:
-            result = local_xauusd.history(timeframe, start=request.args.get("start"), end=request.args.get("end"),
-                                          limit=request.args.get("limit", request.args.get("count", 5000)),
-                                          anchor=request.args.get("anchor"))
+            result = provider.history(timeframe, start=request.args.get("start"), end=request.args.get("end"),
+                                      limit=request.args.get("limit", request.args.get("count", 5000)),
+                                      anchor=request.args.get("anchor"))
             result["symbol"] = symbol
             return jsonify(result)
         except ValueError as exc:
-            return jsonify({"error": "XAUUSD historical dataset could not be loaded.", "detail": str(exc), "source": "local-csv", "candles": []}), 400
+            return jsonify({"error": f"{symbol} historical dataset could not be loaded.", "detail": str(exc), "source": "local-csv", "candles": []}), 400
         except (OSError, sqlite3.Error) as exc:
-            return jsonify({"error": "XAUUSD historical dataset could not be loaded.", "detail": str(exc), "source": "local-csv", "candles": []}), 503
+            return jsonify({"error": f"{symbol} historical dataset could not be loaded.", "detail": str(exc), "source": "local-csv", "candles": []}), 503
     count = request.args.get("count") or 5000
     try:
         count = max(100, min(int(count), 60000))

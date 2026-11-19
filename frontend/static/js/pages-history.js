@@ -1,14 +1,14 @@
 /* Bounded real-CSV binary history reader, shared by the Pages worker and tests. */
 (function(scope){
   class PagesHistory {
-    constructor(base,fetcher=globalThis.fetch.bind(globalThis)){this.base=base;this.fetch=fetcher;this.cache=new Map();this.pending=new Map();}
-    async info(){if(!this.manifest)this.manifest=await this.fetch(new URL('history/manifest.json',this.base),{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('XAUUSD historical dataset could not be loaded.');return r.json();});return this.manifest;}
+    constructor(base,symbol='XAUUSD',historyPath='history/',fetcher=null){if(typeof symbol==='function'){fetcher=symbol;symbol='XAUUSD';historyPath='history/';}this.base=base;this.symbol=symbol;this.historyPath=historyPath;this.fetch=fetcher||globalThis.fetch.bind(globalThis);this.cache=new Map();this.pending=new Map();}
+    async info(){if(!this.manifest)this.manifest=await this.fetch(new URL(this.historyPath+'manifest.json',this.base),{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(`${this.symbol} historical dataset could not be loaded.`);return r.json();});return this.manifest;}
     async chunk(frame,index){
       const item=frame.chunks[index],key=item.path;
       if(this.cache.has(key)){const data=this.cache.get(key);this.cache.delete(key);this.cache.set(key,data);return data;}
       if(this.pending.has(key))return this.pending.get(key);
       const job=(async()=>{
-        const response=await this.fetch(new URL('history/'+key,this.base));if(!response.ok)throw Error('XAUUSD historical dataset could not be loaded.');
+        const response=await this.fetch(new URL(this.historyPath+key,this.base));if(!response.ok)throw Error(`${this.symbol} historical dataset could not be loaded.`);
         const bytes=await response.arrayBuffer();
         const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
         if(hash!==item.sha256)throw Error('Historical data checksum failed.');
@@ -43,7 +43,8 @@
     timestamp(value,end=false){if(/^\d+(\.\d+)?$/.test(value)){const n=Number(value);return n<1e11?n*1000:n;}let normalized=/^\d{4}-\d{2}-\d{2}$/.test(value)?value+'T00:00:00Z':value;if(!/(Z|[+-]\d{2}:?\d{2})$/i.test(normalized))normalized+='Z';const n=Date.parse(normalized);if(!Number.isFinite(n))throw Error('Invalid history date');return n+(end && value.length===10?86400000-1:0);}
     async history(params){
       const symbol=(params.get('symbol')||'XAUUSD').toUpperCase();
-      if(!['XAUUSD','GOLD'].includes(symbol))throw Error('Only the real local XAUUSD dataset is available in the browser edition.');
+      const aliases=this.symbol==='XAUUSD'?['XAUUSD','GOLD']:[this.symbol];
+      if(!aliases.includes(symbol))throw Error(`No local historical dataset is available for ${symbol}.`);
       const manifest=await this.info(),tf=params.get('timeframe')||'1m',frame=manifest.timeframes[tf],meta=manifest.info.timeframes[tf];
       if(!frame)throw Error('No real dataset can supply this timeframe.');
       const limit=Math.max(1,Math.min(10000,Number(params.get('limit')||params.get('count')||5000)));

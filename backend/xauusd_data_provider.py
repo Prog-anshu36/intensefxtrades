@@ -76,14 +76,16 @@ def timeframe_for(path, sample):
     raise ValueError("Ambiguous timeframe; add an explicit timeframe to the filename")
 
 
-class LocalXAUUSDDataProvider:
-    def __init__(self, root=None, cache_dir=None):
+class LocalCSVDataProvider:
+    """Index one user-supplied local CSV dataset without altering its candles."""
+    def __init__(self, symbol="XAUUSD", data_env="TRADEFXBOOK_DATA_DIR", default_folder=None, root=None, cache_dir=None):
         self.root = Path(root or Path(__file__).resolve().parent.parent)
-        folder = Path(os.environ.get("TRADEFXBOOK_DATA_DIR", "XAUUSD_Data")).expanduser()
+        self.symbol = str(symbol).upper()
+        folder = Path(os.environ.get(data_env, default_folder or f"{self.symbol}_Data")).expanduser()
         self.folder = (folder if folder.is_absolute() else self.root / folder).resolve()
         self.cache_dir = Path(cache_dir or os.environ.get('TRADEFXBOOK_CACHE_DIR') or self.root / "backend" / "market_cache")
-        key = hashlib.sha256(str(self.folder).encode()).hexdigest()[:16]
-        self.db = self.cache_dir / f"local_xauusd_{key}.sqlite3"
+        key = hashlib.sha256(f"{self.symbol}:{self.folder}".encode()).hexdigest()[:16]
+        self.db = self.cache_dir / f"local_{self.symbol.lower()}_{key}.sqlite3"
         self.lock = threading.Lock()
         self.checked = 0
 
@@ -227,7 +229,7 @@ class LocalXAUUSDDataProvider:
             matches = [f for f in files if f["timeframe"] == derived.get(tf, tf)]
             frames[tf] = {**sides[side], "files": len(matches), "input_rows": sum(f["rows"] for f in matches),
                           "price_side": side, "sides": sides, "derived_from": derived.get(tf)}
-        return {"symbol": "XAUUSD", "available": bool(frames), "source": "local-csv", "folder": self.folder.name,
+        return {"symbol": self.symbol, "available": bool(frames), "source": "local-csv", "folder": self.folder.name,
                 "timezone": "UTC (assumed for timestamps without an offset)", "timeframes": frames, "files": files,
                 "tick_rows": db.execute("SELECT count(*) FROM ticks").fetchone()[0],
                 "first_timestamp": min((v["first_timestamp"] for v in frames.values()), default=None),
@@ -277,6 +279,16 @@ class LocalXAUUSDDataProvider:
                 for candle in candles:
                     if candle["time"] in values:
                         candle[s] = dict(zip(FIELDS, values[candle["time"]]))
-        return {"symbol": "XAUUSD", "timeframe": timeframe, "source": "local-csv", "candles": candles,
+        return {"symbol": self.symbol, "timeframe": timeframe, "source": "local-csv", "candles": candles,
                 "total_candles": frame["rows"], "first_timestamp": frame["first_timestamp"], "last_timestamp": frame["last_timestamp"],
                 "price_side": side, "derived_from": frame["derived_from"], "returned_candles": len(candles)}
+
+
+class LocalXAUUSDDataProvider(LocalCSVDataProvider):
+    def __init__(self, root=None, cache_dir=None):
+        super().__init__("XAUUSD", "TRADEFXBOOK_DATA_DIR", "XAUUSD_Data", root, cache_dir)
+
+
+class LocalUS100DataProvider(LocalCSVDataProvider):
+    def __init__(self, root=None, cache_dir=None):
+        super().__init__("US100", "TRADEFXBOOK_US100_DATA_DIR", "US100_Data", root, cache_dir)

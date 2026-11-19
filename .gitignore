@@ -10,6 +10,7 @@ backend/store.json
 backend/store.json.tmp
 backend/market_cache/
 XAUUSD_Data/
+US100_Data/
 v20-python/
 *.log
 release/

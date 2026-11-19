@@ -1,7 +1,14 @@
 /* Local Python trading API and bounded real history, off the UI thread. */
 await import(new URL('./pages-history.js'+new URL(import.meta.url).search,import.meta.url));
 const base=new URL('../../',import.meta.url);
-const history=new globalThis.PagesHistory(base);
+const histories=new Map();
+function historyFor(symbol){
+  const normalized=String(symbol||'XAUUSD').toUpperCase();
+  const key=['XAUUSD','GOLD'].includes(normalized)?'XAUUSD':normalized;
+  if(!['XAUUSD','US100'].includes(key))throw Error(`No local historical dataset is available for ${normalized}.`);
+  if(!histories.has(key))histories.set(key,new globalThis.PagesHistory(base,key,key==='US100'?'history/us100/':'history/'));
+  return histories.get(key);
+}
 let python,ready,db,lastSaved=null,workspaceScope='';
 const status=text=>postMessage({type:'status',text});
 function openDatabase(){return new Promise((resolve,reject)=>{const scope=workspaceScope?':user:'+workspaceScope:':device';const r=indexedDB.open('intensefxtrades-browser-v1:'+base.pathname+scope,1);r.onupgradeneeded=()=>r.result.createObjectStore('workspace');r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();resolve(r.result);};r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Browser storage is blocked by another tab. Close older app tabs and retry.'));});}
@@ -36,6 +43,7 @@ async function handle(data){
   }
   if(data.path.startsWith('/api/market/')){
     const url=new URL(data.path,base);
+    const symbol=url.searchParams.get('symbol')||'XAUUSD', history=historyFor(symbol);
     const value=url.pathname.endsWith('/dataset-info')?(await history.info()).info:await history.history(url.searchParams);
     return{status:200,headers:{'Content-Type':'application/json'},text:JSON.stringify(value)};
   }

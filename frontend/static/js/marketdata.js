@@ -1,5 +1,5 @@
-/* marketdata.js — local XAUUSD history plus deterministic non-local fixtures.
-   XAUUSD/GOLD always use the backend local CSV provider. Other instruments keep
+/* marketdata.js — local XAUUSD/US100 history plus deterministic non-local fixtures.
+   XAUUSD/GOLD and US100 use local CSV providers. Other instruments keep
    the existing deterministic fixture fallback used by the demo workspace. */
 
 const MarketData = (() => {
@@ -25,6 +25,7 @@ const MarketData = (() => {
     GBPUSD: { base: 1.2680, vol: 0.00055, decimals: 5, pip: 0.0001, kind: "fx", color: "#1ec98b" },
     USDJPY: { base: 154.20, vol: 0.045,   decimals: 3, pip: 0.01,   kind: "fx", color: "#d9a441" },
     XAUUSD: { base: 3390.20, vol: 1.85,   decimals: 2, pip: 0.1,    kind: "metal", color: "#f3c969" },
+    US100:  { base: 24585.5, vol: 42,     decimals: 1, pip: 1,      kind: "index", color: "#27c5f5" },
     BTCUSD: { base: 96500,  vol: 145,     decimals: 1, pip: 1,      kind: "crypto", color: "#ff9f43" },
     ETHUSD: { base: 3500,   vol: 18,      decimals: 2, pip: 0.1,    kind: "crypto", color: "#627eea" },
     GOLD:   { base: 3390.20, vol: 1.85,   decimals: 2, pip: 0.1,    kind: "metal", color: "#f3c969" },
@@ -98,7 +99,7 @@ const MarketData = (() => {
     return SYMBOLS[symbol] || SYMBOLS.EURUSD;
   }
 
-  function isLocal(symbol) { return ["XAUUSD", "GOLD"].includes(String(symbol).toUpperCase()); }
+  function isLocal(symbol) { return ["XAUUSD", "GOLD", "US100"].includes(String(symbol).toUpperCase()); }
 
   const historyCache = new Map();
   const pendingHistory = new Map();
@@ -133,7 +134,7 @@ const MarketData = (() => {
       let payload;
       try { payload = await pending; }
       finally { if (pendingHistory.get(key) === pending) pendingHistory.delete(key); }
-      if (isLocal(symbol) && payload.source !== "local-csv") throw new Error("Unexpected XAUUSD data source");
+      if (isLocal(symbol) && payload.source !== "local-csv") throw new Error(`Unexpected ${symbol} data source`);
       if (payload.candles && (payload.candles.length || payload.source === "local-csv")) {
         historyCache.set(key, payload);
         while (historyCache.size > MAX_HISTORY_CACHE) historyCache.delete(historyCache.keys().next().value);
@@ -141,7 +142,7 @@ const MarketData = (() => {
       }
       throw new Error(payload.error || "No real candles returned");
     } catch (error) {
-      if (isLocal(symbol)) return { source: "unavailable", error: "XAUUSD historical dataset could not be loaded.", candles: [] };
+      if (isLocal(symbol)) return { source: "unavailable", error: `${symbol} historical dataset could not be loaded.`, candles: [] };
       return {
         source: "simulated-fallback",
         error: error.message,

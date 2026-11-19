@@ -418,7 +418,7 @@ const PageBacktesting = {
               <div>
                 <b>${this.symbolName()}</b>
                 <span>${this.timeframe} · ${this.assetClass()} · intensefxTRADES</span>
-                ${this._historyError ? `<span role="status">XAUUSD historical dataset could not be loaded. <button type="button" class="tv-inline-retry" id="retryChartHistoryBtn">Retry</button></span>` : ""}
+                ${this._historyError ? `<span role="status">${this.symbol} historical dataset could not be loaded. <button type="button" class="tv-inline-retry" id="retryChartHistoryBtn">Retry</button></span>` : ""}
               </div>
               ${current ? `<div class="tv-ohlc">
                 O <b>${Fmt.price(current.open, meta.decimals)}</b>
@@ -488,6 +488,7 @@ const PageBacktesting = {
       USDJPY: "FX_IDC:USDJPY",
       XAUUSD: "FX_IDC:XAUUSD",
       GOLD: "FX_IDC:XAUUSD",
+      US100: "OANDA:NAS100USD",
       SILVER: "FX_IDC:XAGUSD",
       BTCUSD: "BITSTAMP:BTCUSD",
       ETHUSD: "BITSTAMP:ETHUSD",
@@ -571,7 +572,7 @@ const PageBacktesting = {
 
   dataLabel() {
     if (MarketData.isLocal(this.symbol)) {
-      if (this._historyError || this.dataSource === "unavailable") return "XAUUSD historical dataset could not be loaded.";
+      if (this._historyError || this.dataSource === "unavailable") return `${this.symbol} historical dataset could not be loaded.`;
       if (this.dataSource === "loading") return "Loading local CSV dataset…";
       return "Local CSV";
     }
@@ -589,7 +590,7 @@ const PageBacktesting = {
       BTCUSD: "Bitcoin / U.S. Dollar", ETHUSD: "Ethereum / U.S. Dollar",
       EURUSD: "Euro / U.S. Dollar", GBPUSD: "British Pound / U.S. Dollar",
       USDJPY: "U.S. Dollar / Japanese Yen", XAUUSD: "Gold / U.S. Dollar", GOLD: "Gold",
-      SILVER: "Silver",
+      SILVER: "Silver", US100: "NASDAQ-100",
     };
     return names[this.symbol] || this.symbol;
   },
@@ -907,6 +908,7 @@ const PageBacktesting = {
   renderWatchlist() {
     const groups = this.allowedSymbols ? [["PROP PRACTICE", this.allowedSymbols]] : [
       ["METALS", ["GOLD", "SILVER", "XAUUSD"]],
+      ["INDICES", ["US100"]],
       ["FOREX", ["EURUSD", "GBPUSD", "USDJPY"]],
       ["CRYPTO", ["BTCUSD", "ETHUSD"]],
     ];
@@ -1094,7 +1096,7 @@ const PageBacktesting = {
     const pip = MarketData.getMeta(trade.symbol).pip || 1;
     let pips;
     if (floating) {
-      const contract = ({ EURUSD: 100000, GBPUSD: 100000, USDJPY: 100000, XAUUSD: 100, GOLD: 100, SILVER: 5000, BTCUSD: 1, ETHUSD: 1 })[trade.symbol] || 100000;
+      const contract = ({ EURUSD: 100000, GBPUSD: 100000, USDJPY: 100000, XAUUSD: 100, GOLD: 100, SILVER: 5000, US100: 1, BTCUSD: 1, ETHUSD: 1 })[trade.symbol] || 100000;
       pips = (Number(trade.floating_pnl) || 0) / (Math.max(Number(trade.lots) || 0, 1e-12) * contract * pip);
     } else {
       const direction = trade.type === "SELL" ? -1 : 1;
@@ -2600,7 +2602,7 @@ const PageBacktesting = {
     const entryY = yFor(entry), stopY = yFor(stop), targetY = yFor(target);
     const left = Math.max(8, Math.min(chartWidth - 300, chartWidth * 0.43));
     const right = chartWidth - 6;
-    const contract = meta.kind === "fx" ? 100000 : meta.kind === "crypto" ? 1 : (this.symbol === "SILVER" ? 5000 : 100);
+    const contract = meta.kind === "fx" ? 100000 : (meta.kind === "crypto" || meta.kind === "index") ? 1 : (this.symbol === "SILVER" ? 5000 : 100);
     const moneyFor = (priceDelta) => Fmt.moneyPlain(priceDelta * contract * Number(draft.lots || this.lots));
     const drawLevel = (key, price, y, color, text, fill) => {
       ctx.save();
@@ -4391,7 +4393,7 @@ const PageBacktesting = {
   },
 
   pipValueFor(meta) {
-    const CONTRACT_SIZE = { EURUSD: 100000, GBPUSD: 100000, USDJPY: 100000, XAUUSD: 100, GOLD: 100, SILVER: 5000, BTCUSD: 1, ETHUSD: 1 };
+    const CONTRACT_SIZE = { EURUSD: 100000, GBPUSD: 100000, USDJPY: 100000, XAUUSD: 100, GOLD: 100, SILVER: 5000, US100: 1, BTCUSD: 1, ETHUSD: 1 };
     const size = CONTRACT_SIZE[this.symbol] || 100000;
     return meta.pip * size * this.lots;
   },

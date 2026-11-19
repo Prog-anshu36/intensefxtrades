@@ -174,7 +174,7 @@ const PageTrades = {
     const pip = MarketData.getMeta(trade.symbol).pip || 1;
     let pips;
     if (floating) {
-      const contract = ({ EURUSD: 100000, GBPUSD: 100000, USDJPY: 100000, XAUUSD: 100, GOLD: 100, SILVER: 5000, BTCUSD: 1, ETHUSD: 1 })[trade.symbol] || 100000;
+      const contract = ({ EURUSD: 100000, GBPUSD: 100000, USDJPY: 100000, XAUUSD: 100, GOLD: 100, SILVER: 5000, US100: 1, BTCUSD: 1, ETHUSD: 1 })[trade.symbol] || 100000;
       pips = (Number(trade.floating_pnl) || 0) / (Math.max(Number(trade.lots) || 0, 1e-12) * contract * pip);
     } else {
       pips = ((Number(trade.exit) - Number(trade.entry)) * (trade.type === "SELL" ? -1 : 1)) / pip;

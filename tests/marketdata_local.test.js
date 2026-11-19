@@ -13,6 +13,8 @@ const MarketData = sandbox.MarketData;
 
 assert.deepStrictEqual(Array.from(MarketData.generate("XAUUSD", "1m", 100)), []);
 assert.deepStrictEqual(Array.from(MarketData.generate("GOLD", "5m", 100)), []);
+assert.deepStrictEqual(Array.from(MarketData.generate("US100", "1m", 100)), []);
+assert.strictEqual(MarketData.getMeta("US100").kind, "index");
 
 (async () => {
   const result = await MarketData.history("XAUUSD", "1m", 100);
