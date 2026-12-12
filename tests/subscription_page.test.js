@@ -13,6 +13,8 @@ assert.match(html, /₹49/);
 assert.match(html, /₹149/);
 assert.match(html, /₹199/);
 assert.match(html, /Golden VIP Pass/);
+assert.match(html, /redeemed repeatedly on any account/);
+assert.match(html, /without an expiry date/);
 assert.match(html, /Plan feature comparison/);
 assert.match(html, /Replay · last 365 days/);
 assert.match(html, /Payments are not open yet/);
