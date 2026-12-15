@@ -714,7 +714,12 @@
   border-color: #2a2e39;
   background: #191c22;
 }
-.tv-command-select option { background: #181a20; color: #d1d4dc; }
+.tv-symbol-select,
+.tv-command-select { color-scheme: dark; }
+.tv-symbol-select option,
+.tv-command-select option { background: #181a20; color: #e1e6ee; }
+body.light-mode .tv-symbol-select,
+body.light-mode .tv-command-select { color-scheme: light; }
 .tv-chart-type-select { max-width: 108px; }
 .tv-indicator-select { max-width: 126px; }
 .tv-command-market {
